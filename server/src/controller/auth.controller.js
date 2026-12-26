@@ -143,3 +143,37 @@ export const getMe = async (req, res) => {
     },
   });
 };
+
+export const Refresh = async (req, res) => {
+  try {
+    const refreshtoken = req.cookies.refreshtoken;
+    if (!refreshtoken) {
+      return res.status(401).json({ message: "Refresh token missing" });
+    }
+
+    const { userId } = ReadRefreshToken(refreshtoken);
+    const user = await User.findById(userId);
+
+    if (!user || refreshtoken !== user.refreshtoken) {
+      return res.status(401).json({
+        message: "Unauthorized, refresh token mismatch",
+      });
+    }
+
+    const accesstoken = CreateAccessToken({ userId: user._id });
+    const newRefreshtoken = CreateRefeshToken({ userId: user._id });
+
+    user.refreshtoken = newRefreshtoken;
+    await user.save();
+
+    res.cookie("refreshtoken", newRefreshtoken, { httpOnly: true });
+
+    return res.status(200).json({
+      message: "Token refreshed successfully",
+      accesstoken,
+    });
+  } catch (error) {
+    console.log("Error from refresh:", error);
+    return res.status(401).json({ message: "Invalid or expired refresh token" });
+  }
+};
