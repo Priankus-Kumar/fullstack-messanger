@@ -1,19 +1,9 @@
 import { useForm } from "react-hook-form";
 import { NavLink } from "react-router";
+import { registerHook } from "../Hooks/Regsiter";
 
 const Login = () => {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm();
-
-  const LoginSubmit = (data) => {
-    console.log(data);
-    reset();
-  };
-
+ const{register,LoginSubmit,handleSubmit,errors}=  registerHook()
   return (
     <div className="min-h-screen bg-[#111111] flex items-center justify-center px-4">
 
