@@ -28,7 +28,10 @@ export function registerHook() {
     const res = await api.post("/auth/login", data);
     setAccessToken(res.data.data.accesstoken);
     setUser(res.data.data.NewUser);
-    navigate("/");
+      if (res.status === 200) {
+      navigate("/inbox");
+    }
+
   };
 
   return {

@@ -113,6 +113,7 @@ export const getMessageController = async (req, res) => {
 
 export const sendMessage = async (req, res) => {
   try {
+
     const senderId = req.user.userId;
     const receiverId = req.params.id;
     const text = req.body.text?.trim() || "";
@@ -128,7 +129,7 @@ export const sendMessage = async (req, res) => {
     if (req.file) {
       const uploadedFile = await sendFile(
         req.file.buffer,
-        req.file.originalname,
+        req.file.originalname
       );
 
       if (!uploadedFile?.url) {
@@ -151,8 +152,11 @@ export const sendMessage = async (req, res) => {
       message: "Message sent successfully",
       data: message,
     });
+
   } catch (error) {
     console.error("Error sending message:", error);
-    return res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({
+      message: "Internal server error",
+    });
   }
 };

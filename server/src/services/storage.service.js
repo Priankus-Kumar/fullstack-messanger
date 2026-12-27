@@ -11,7 +11,7 @@ const storageInstance = new ImageKit({
 export const sendFile = async (file, filename) => {
   try {
     const obj = {
-      file: file,
+      file: file.toString("base64"),
       fileName: filename,
       folder: "/uploads",
     };

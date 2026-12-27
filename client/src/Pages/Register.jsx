@@ -3,21 +3,39 @@ import { registerHook } from "../Hooks/Regsiter";
 const Register = () => {
   const { register, handleSubmit, RegisterSubmit, errors } = registerHook();
 
-  return (
-    <div className="min-h-screen bg-[#111111] flex items-center justify-center px-4">
-      <div className="w-full max-w-md bg-[#1C1C1C] p-8 rounded-2xl border border-[#333333] shadow-xl">
-        <h1 className="text-3xl font-bold text-white text-center mb-2">
+
+
+return (
+  <div className="min-h-screen bg-[#F8F5F0] flex items-center justify-center px-5 py-12">
+
+    <div className="w-full max-w-md">
+
+      {/* Heading */}
+      <div className="text-center mb-8">
+        <span className="inline-block bg-[#F2E5DF] text-[#B65343] px-4 py-2 rounded-full text-sm font-medium mb-5">
+          Join the conversation
+        </span>
+
+        <h1 className="text-4xl font-bold text-[#292522] mb-3">
           Create Account
         </h1>
 
-        <p className="text-[#A1A1AA] text-center mb-8">
-          Join us and get started today.
+        <p className="text-[#817A73]">
+          Join us and make every conversation meaningful.
         </p>
+      </div>
 
-        <form onSubmit={handleSubmit(RegisterSubmit)} className="space-y-5">
+      {/* Register Card */}
+      <div className="bg-white p-8 rounded-3xl border border-[#EEE8E0] shadow-[0_15px_50px_rgba(80,60,40,0.07)]">
+
+        <form
+          onSubmit={handleSubmit(RegisterSubmit)}
+          className="space-y-5"
+        >
+
           {/* Name */}
           <div>
-            <label className="block text-sm text-[#E5E5E5] mb-2">
+            <label className="block text-sm font-semibold text-[#514941] mb-2">
               Full Name
             </label>
 
@@ -27,17 +45,19 @@ const Register = () => {
               })}
               type="text"
               placeholder="Enter your name"
-              className="w-full bg-[#292929] text-white px-4 py-3 rounded-lg border border-[#444444] outline-none focus:border-[#E63946] transition"
+              className="w-full bg-[#F8F5F0] text-[#292522] px-4 py-3.5 rounded-xl border border-[#EAE3DA] outline-none focus:border-[#C45B49] focus:bg-white transition placeholder:text-[#AAA29A]"
             />
 
             {errors.name && (
-              <p className="text-red-400 text-sm mt-1">{errors.name.message}</p>
+              <p className="text-[#C45B49] text-sm mt-1">
+                {errors.name.message}
+              </p>
             )}
           </div>
 
           {/* Email */}
           <div>
-            <label className="block text-sm text-[#E5E5E5] mb-2">
+            <label className="block text-sm font-semibold text-[#514941] mb-2">
               Email Address
             </label>
 
@@ -47,11 +67,11 @@ const Register = () => {
               })}
               type="email"
               placeholder="Enter your email"
-              className="w-full bg-[#292929] text-white px-4 py-3 rounded-lg border border-[#444444] outline-none focus:border-[#E63946] transition"
+              className="w-full bg-[#F8F5F0] text-[#292522] px-4 py-3.5 rounded-xl border border-[#EAE3DA] outline-none focus:border-[#C45B49] focus:bg-white transition placeholder:text-[#AAA29A]"
             />
 
             {errors.email && (
-              <p className="text-red-400 text-sm mt-1">
+              <p className="text-[#C45B49] text-sm mt-1">
                 {errors.email.message}
               </p>
             )}
@@ -59,7 +79,7 @@ const Register = () => {
 
           {/* Password */}
           <div>
-            <label className="block text-sm text-[#E5E5E5] mb-2">
+            <label className="block text-sm font-semibold text-[#514941] mb-2">
               Password
             </label>
 
@@ -73,37 +93,51 @@ const Register = () => {
               })}
               type="password"
               placeholder="Enter your password"
-              className="w-full bg-[#292929] text-white px-4 py-3 rounded-lg border border-[#444444] outline-none focus:border-[#E63946] transition"
+              className="w-full bg-[#F8F5F0] text-[#292522] px-4 py-3.5 rounded-xl border border-[#EAE3DA] outline-none focus:border-[#C45B49] focus:bg-white transition placeholder:text-[#AAA29A]"
             />
 
             {errors.password && (
-              <p className="text-red-400 text-sm mt-1">
+              <p className="text-[#C45B49] text-sm mt-1">
                 {errors.password.message}
               </p>
             )}
           </div>
 
-          {/* Button */}
+          {/* Submit */}
           <button
             type="submit"
-            className="w-full bg-[#E63946] text-white font-semibold py-3 rounded-lg hover:bg-[#C92A36] transition duration-200"
+            className="w-full bg-[#C45B49] text-white font-semibold py-3.5 rounded-xl hover:bg-[#A94738] transition duration-300 shadow-sm"
           >
-            Create Account
+            Create Account →
           </button>
+
         </form>
 
-        <p className="text-[#A1A1AA] text-sm text-center mt-6">
+        {/* Login Link */}
+        <p className="text-[#817A73] text-sm text-center mt-7">
           Already have an account?
+
           <a
             href="/login"
-            className="text-[#E63946] font-semibold ml-1 hover:text-white transition"
+            className="text-[#C45B49] font-semibold ml-1 hover:text-[#A94738] transition"
           >
             Login
           </a>
         </p>
+
       </div>
+
+      {/* Footer */}
+      <p className="text-center text-xs text-[#AAA29A] mt-7">
+        Made for meaningful conversations ♡
+      </p>
+
     </div>
-  );
+  </div>
+);
+
+
+
 };
 
 export default Register;
