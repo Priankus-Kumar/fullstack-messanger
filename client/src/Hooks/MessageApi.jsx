@@ -3,8 +3,7 @@ import axios from "axios";
 import { Mystore } from "../Context/MyStore";
 
 export function InboxHook() {
-  const { accessToken, setConversations, setAccessToken, setUser } =
-    useContext(Mystore);
+  const { accessToken, setConversations, setAccessToken, setUser } =useContext(Mystore);
   const [users, setUsers] = useState([]);
 
   const refreshAccessToken = async () => {
@@ -12,22 +11,15 @@ export function InboxHook() {
       withCredentials: true,
     });
     const token = res.data.accesstoken;
-
     if (!token) {
       throw new Error("Refresh endpoint did not return an access token");
     }
-
     setAccessToken(token);
     return token;
   };
 
-  const requestWithAuth = async (
-    path,
-    config = {},
-    currentToken = accessToken,
-  ) => {
+  const requestWithAuth = async ( path, config = {}, currentToken = accessToken,) => {
     let token = currentToken || (await refreshAccessToken());
-
     try {
       return await axios({
         ...config,
