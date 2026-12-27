@@ -1,15 +1,22 @@
 import { useLocation, useNavigate, useParams } from "react-router";
-import { InboxHook } from "./MessageApi";
 import { useState } from "react";
 
-export function SendMEssageToId() {
-  const { sendMessageApi } = InboxHook();
-
+export function SendMEssageToId({
+  sendMessageApi,
+  text,
+  setText,
+  media,
+  setMedia,
+  setMessages,
+}) {
   const { id } = useParams();
 
   const location = useLocation();
   const navigate = useNavigate();
   const [sending, setSending] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(
+    location.state?.user || null,
+  );
 
   // Send text or image message
   const handleSendMessage = async (e) => {
@@ -50,12 +57,14 @@ export function SendMEssageToId() {
   };
 
   // ================================
-  return (
+  return {
     handleSendMessage,
     getSenderId,
     location,
     navigate,
     sending,
-    setSending
-  );
+    setSending,
+    selectedUser,
+    setSelectedUser,
+  };
 }

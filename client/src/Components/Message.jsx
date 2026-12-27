@@ -4,19 +4,28 @@ import { InboxHook } from "../Hooks/MessageApi";
 import { SendMEssageToId } from "../Hooks/SenderHook";
 
 const Message = ({ currentUserId }) => {
-  const { getAllUser, getMessage } = InboxHook();
-  const { handleSendMessage, getSenderId, location, navigate,sending,setSending } =SendMEssageToId();
-  const { id } = useParams();
-
-  const [selectedUser, setSelectedUser] = useState(
-    location.state?.user || null,
-  );
-
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [media, setMedia] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { getAllUser, getMessage, sendMessageApi } = InboxHook();
+  const {
+    handleSendMessage,
+    getSenderId,
+    navigate,
+    sending,
+    selectedUser,
+    setSelectedUser,
+  } = SendMEssageToId({
+    sendMessageApi,
+    text,
+    setText,
+    media,
+    setMedia,
+    setMessages,
+  });
+  const { id } = useParams();
 
   // Fetch selected user's details if page was refreshed
   useEffect(() => {
