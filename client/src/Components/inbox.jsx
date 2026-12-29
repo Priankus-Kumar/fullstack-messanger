@@ -1,15 +1,37 @@
-import React, { useContext } from "react";
+import { useContext } from "react";
 import { useNavigate } from "react-router";
 import { InboxHook } from "../Hooks/MessageApi";
 import { Mystore } from "../Context/MyStore";
 
 const Inbox = () => {
-  const { conversations = [] } = useContext(Mystore);
+  const { user, conversations = [] } = useContext(Mystore);
   const { users = [] } = InboxHook();
   const navigate = useNavigate();
 
+  const uniqueUsers = [...new Map(
+    users
+      .filter((listedUser) => String(listedUser._id) !== String(user?._id || user?.id || ""))
+      .map((listedUser) => [String(listedUser._id), listedUser]),
+  ).values()];
+
+  const uniqueConversations = [...new Map(
+    conversations
+      .filter((conversation) => conversation?.user?._id)
+      .map((conversation) => [String(conversation.user._id), conversation]),
+  ).values()];
+
+  const recentUserIds = new Set(
+    uniqueConversations.map((conversation) => String(conversation.user._id)),
+  );
+  const newConversationUsers = uniqueUsers.filter(
+    (listedUser) => !recentUserIds.has(String(listedUser._id)),
+  );
+
   const openChat = (selectedUser) => {
-    navigate(`/message/${selectedUser._id}`, {
+    const userId = String(selectedUser?._id || selectedUser?.id || "");
+    if (!userId) return;
+
+    navigate(`/message/${userId}`, {
       state: { user: selectedUser },
     });
   };
@@ -26,12 +48,12 @@ const Inbox = () => {
           </h2>
 
           <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-            {conversations.length === 0 ? (
+            {uniqueConversations.length === 0 ? (
               <p className="p-5 text-stone-500">
                 No conversations yet. Start a new chat below.
               </p>
             ) : (
-              conversations.map((conversation) => (
+              uniqueConversations.map((conversation) => (
                 <button
                   key={conversation.user._id}
                   onClick={() => openChat(conversation.user)}
@@ -49,7 +71,11 @@ const Inbox = () => {
                     </h3>
 
                     <p className="truncate text-sm text-stone-500">
-                      {conversation.lastMessage.text ||
+                      {conversation.lastMessage.decryptionError
+                        ? conversation.lastMessage.decryptionError === "keyChanged"
+                          ? "Key changed; verify in chat"
+                          : "Unable to decrypt message"
+                        : conversation.lastMessage.text ||
                         (conversation.lastMessage.image
                           ? "Photo"
                           : "Start chatting")}
@@ -74,10 +100,10 @@ const Inbox = () => {
           </h2>
 
           <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-            {users.length === 0 ? (
+            {newConversationUsers.length === 0 ? (
               <p className="p-5 text-stone-500">No users available.</p>
             ) : (
-              users.map((listedUser) => (
+              newConversationUsers.map((listedUser) => (
                 <button
                   key={listedUser._id}
                   onClick={() => openChat(listedUser)}

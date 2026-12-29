@@ -1,7 +1,7 @@
-import { registerHook } from "../Hooks/Regsiter";
+import { useRegisterHook } from "../Hooks/Regsiter";
 
 const Register = () => {
-  const { register, handleSubmit, RegisterSubmit, errors } = registerHook();
+  const { register, handleSubmit, RegisterSubmit, errors } = useRegisterHook();
 
 
 

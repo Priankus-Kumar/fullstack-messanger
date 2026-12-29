@@ -1,9 +1,9 @@
 import { NavLink } from "react-router";
-import { registerHook } from "../Hooks/Regsiter";
+import { useRegisterHook } from "../Hooks/Regsiter";
 import {MessageCircle} from "lucide-react"
 
 const Login = () => {
- const{register,LoginSubmit,handleSubmit,errors}=  registerHook()
+ const{register,LoginSubmit,handleSubmit,errors}=  useRegisterHook()
  
 return (
   <div className="min-h-screen bg-[#F8F5F0] flex items-center justify-center px-4 py-12">

@@ -17,7 +17,23 @@ const messageSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    textIv: {
+      type: String,
+      default: "",
+    },
+    encrypted: {
+      type: Boolean,
+      default: false,
+    },
     image: {
+      type: String,
+      default: "",
+    },
+    imageIv: {
+      type: String,
+      default: "",
+    },
+    imageType: {
       type: String,
       default: "",
     },

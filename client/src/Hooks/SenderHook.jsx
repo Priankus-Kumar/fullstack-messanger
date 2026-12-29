@@ -1,70 +1,48 @@
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
-import { useState } from "react";
 
-export function SendMEssageToId({
-  sendMessageApi,
-  text,
-  setText,
-  media,
-  setMedia,
-  setMessages,
-}) {
-  const { id } = useParams();
-
+export function SendMEssageToId({ sendMessageApi, text, setText, media, setMedia, setMessages }) {
+  const { id } = useParams(); // the one person I am chatting with
   const location = useLocation();
   const navigate = useNavigate();
   const [sending, setSending] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(
-    location.state?.user || null,
-  );
+  const [selectedUser, setSelectedUser] = useState(location.state?.user || null);
 
-  // Send text or image message
+  // A new chat starts with an empty box, so a draft can't go to the wrong person
+  useEffect(() => {
+    setText("");
+    setMedia(null);
+  }, [id, setText, setMedia]);
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
-
     if ((!text.trim() && !media) || sending) return;
+
+    const form = e.target;
+    const formData = new FormData();
+    formData.append("text", text);
+    if (media) formData.append("media", media);
 
     try {
       setSending(true);
-
-      const formData = new FormData();
-
-      formData.append("text", text);
-
-      if (media) {
-        formData.append("media", media);
-      }
-
       const newMessage = await sendMessageApi(id, formData);
 
-      setMessages((prev) => [...prev, newMessage]);
-
+      setMessages((prev) => {
+        if (prev.some((message) => message._id === newMessage._id)) return prev;
+        return [...prev, newMessage].sort(
+          (first, second) => new Date(first.createdAt) - new Date(second.createdAt),
+        );
+      });
       setText("");
       setMedia(null);
-
-      // Clear the file input after successful send
-      e.target.reset();
+      form.reset();
     } catch (err) {
-      console.log(err.response?.data || err.message);
+      console.error(err);
+      alert(err.response?.data?.message || err.message || "Message not sent");
     } finally {
       setSending(false);
     }
   };
 
-  // Determine message sender ID (populated or unpopulated)
-  const getSenderId = (sender) => {
-    return typeof sender === "object" ? sender?._id : sender;
-  };
-
-  // ================================
-  return {
-    handleSendMessage,
-    getSenderId,
-    location,
-    navigate,
-    sending,
-    setSending,
-    selectedUser,
-    setSelectedUser,
-  };
+  return { handleSendMessage, navigate, sending, selectedUser, setSelectedUser };
 }

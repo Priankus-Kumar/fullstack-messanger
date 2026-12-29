@@ -18,6 +18,7 @@ export const sendFile = async (file, filename) => {
     const response = await storageInstance.files.upload(obj);
     return response;
   } catch (error) {
-    console.log("ImageKit Upload Error:", error);
+    console.error("ImageKit Upload Error:", error);
+    throw error;
   }
 };

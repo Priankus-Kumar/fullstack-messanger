@@ -5,9 +5,9 @@ import { sendFile } from "../services/storage.service.js";
 
 export const UserController = async (req, res) => {
   try {
-    const users = await User.find({ _id: { $ne: req.user.userId } }).select(
-      "name email ProfilePic",
-    );
+    const users = await User.find({ _id: { $ne: req.user.userId } })
+      .select("name email ProfilePic encryptionPublicKey")
+      .sort({ name: 1 });
 
     return res.status(200).json({
       message: "Users fetched successfully",
@@ -66,6 +66,8 @@ export const userconversationController = async (req, res) => {
           lastMessage: {
             _id: "$lastMessage._id",
             text: "$lastMessage.text",
+            textIv: "$lastMessage.textIv",
+            encrypted: "$lastMessage.encrypted",
             image: "$lastMessage.image",
             senderId: "$lastMessage.senderId",
             receiverId: "$lastMessage.receiverId",
@@ -91,6 +93,10 @@ export const getMessageController = async (req, res) => {
     const userId = req.user.userId;
     const otherUserId = req.params.id;
 
+    if (!mongoose.isValidObjectId(otherUserId)) {
+      return res.status(400).json({ message: "Invalid conversation user" });
+    }
+
     const messages = await Message.find({
       $or: [
         { senderId: userId, receiverId: otherUserId },
@@ -111,12 +117,18 @@ export const getMessageController = async (req, res) => {
   }
 };
 
+
 export const sendMessage = async (req, res) => {
   try {
 
     const senderId = req.user.userId;
     const receiverId = req.params.id;
     const text = req.body.text?.trim() || "";
+    const receiver = await User.findById(receiverId).select("_id");
+
+    if (!mongoose.isValidObjectId(receiverId) || !receiver) {
+      return res.status(404).json({ message: "Recipient not found" });
+    }
 
     if (!text && !req.file) {
       return res.status(400).json({
@@ -145,8 +157,23 @@ export const sendMessage = async (req, res) => {
       senderId,
       receiverId,
       text,
+      textIv: "",
+      encrypted: false,
       image,
+      imageIv: "",
+      imageType: req.file?.mimetype || "",
     });
+
+    await message.populate([
+      { path: "senderId", select: "name email ProfilePic" },
+      { path: "receiverId", select: "name email ProfilePic" },
+    ]);
+
+    req.app
+      .get("io")
+      ?.to(`user:${senderId}`)
+      .to(`user:${receiverId}`)
+      .emit("message:new", message);
 
     return res.status(201).json({
       message: "Message sent successfully",

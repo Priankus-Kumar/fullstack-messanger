@@ -1,18 +1,27 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { InboxHook } from "../Hooks/MessageApi";
 import { SendMEssageToId } from "../Hooks/SenderHook";
+import { Mystore } from "../Context/MyStore";
+
+const idOf = (value) => String(value?._id || value?.id || value || "");
 
 const Message = ({ currentUserId }) => {
+  const { user, socket, onlineUserIds } = useContext(Mystore);
+  const { getAllUser, getMessage, sendMessageApi } = InboxHook();
+  const { id } = useParams();
+  const myId = currentUserId || user?._id || user?.id;
+
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [media, setMedia] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const { getAllUser, getMessage, sendMessageApi } = InboxHook();
+  const [mediaPreview, setMediaPreview] = useState("");
+  const bottomRef = useRef(null);
+
   const {
     handleSendMessage,
-    getSenderId,
     navigate,
     sending,
     selectedUser,
@@ -25,7 +34,13 @@ const Message = ({ currentUserId }) => {
     setMedia,
     setMessages,
   });
-  const { id } = useParams();
+
+  const peer = selectedUser?._id === id ? selectedUser : null;
+  const chat = messages.filter((message) => {
+    const senderId = idOf(message.senderId);
+    const receiverId = idOf(message.receiverId);
+    return senderId === id || receiverId === id;
+  });
 
   // Fetch selected user's details if page was refreshed
   useEffect(() => {
@@ -49,22 +64,96 @@ const Message = ({ currentUserId }) => {
 
   // Fetch messages whenever selected user changes
   useEffect(() => {
+    let cancelled = false;
+
     const fetchMessages = async () => {
       try {
         setLoading(true);
         setError("");
 
         const data = await getMessage(id);
-        setMessages(data);
+        if (!cancelled) {
+          setMessages((current) => {
+            const byId = new Map(current.map((message) => [message._id, message]));
+            data.forEach((message) => byId.set(message._id, message));
+            return [...byId.values()].sort(
+              (first, second) => new Date(first.createdAt) - new Date(second.createdAt),
+            );
+          });
+        }
       } catch (err) {
-        setError(err.response?.data?.message || "Unable to load messages");
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load messages");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchMessages();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
+
+  // Listen for saved messages broadcast to both private rooms.
+  useEffect(() => {
+    if (!socket) return;
+
+    const onMessage = (incoming) => {
+      const senderId = idOf(incoming.senderId);
+      const receiverId = idOf(incoming.receiverId);
+
+      if (senderId !== id && receiverId !== id) return;
+
+      setMessages((current) =>
+        current.some((message) => message._id === incoming._id)
+          ? current
+          : [...current, incoming].sort(
+              (first, second) => new Date(first.createdAt) - new Date(second.createdAt),
+            ),
+      );
+    };
+
+    const reloadSavedMessages = async () => {
+      try {
+        const savedMessages = await getMessage(id);
+        setMessages((current) => {
+          const byId = new Map(savedMessages.map((message) => [message._id, message]));
+          current.forEach((message) => {
+            if (!byId.has(message._id)) byId.set(message._id, message);
+          });
+          return [...byId.values()].sort(
+            (first, second) => new Date(first.createdAt) - new Date(second.createdAt),
+          );
+        });
+      } catch (err) {
+        setError(err.response?.data?.message || "Unable to reload messages");
+      }
+    };
+
+    socket.on("message:new", onMessage);
+    socket.on("connect", reloadSavedMessages);
+    return () => {
+      socket.off("message:new", onMessage);
+      socket.off("connect", reloadSavedMessages);
+    };
+  }, [socket, id, getMessage]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chat.length]);
+
+  useEffect(() => {
+    if (!media) {
+      setMediaPreview("");
+      return;
+    }
+
+    const preview = URL.createObjectURL(media);
+    setMediaPreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [media]);
 
   return (
     <div className="flex h-screen flex-col bg-[#F8F5F0]">
@@ -72,25 +161,28 @@ const Message = ({ currentUserId }) => {
       <div className="flex items-center gap-3 border-b border-[#EAE3DB] bg-white p-4">
         <button
           onClick={() => navigate("/inbox")}
-          className="text-[#C45B49] md:hidden"
+          className="text-[#C45B49]"
         >
           Back
         </button>
 
-        {selectedUser && (
+        {peer && (
           <>
             <img
-              src={selectedUser.ProfilePic || "/default-avatar.png"}
-              alt={selectedUser.name}
+              src={peer.ProfilePic || "/default-avatar.png"}
+              alt={peer.name}
               className="h-11 w-11 rounded-full object-cover"
             />
 
             <div>
               <h2 className="font-semibold text-[#292522]">
-                {selectedUser.name}
+                {peer.name}
               </h2>
 
-              <p className="text-xs text-stone-500">{selectedUser.email}</p>
+              <p className="text-xs text-stone-500">
+                {onlineUserIds.includes(String(peer._id)) ? "Online" : "Offline"}
+                {` · ${peer.email}`}
+              </p>
             </div>
           </>
         )}
@@ -102,14 +194,18 @@ const Message = ({ currentUserId }) => {
           <p className="text-center text-stone-500">Loading messages...</p>
         ) : error ? (
           <p className="text-center text-red-600">{error}</p>
-        ) : messages.length === 0 ? (
+        ) : chat.length === 0 ? (
           <p className="text-center text-stone-500">
             No messages yet. Say hello!
           </p>
         ) : (
-          messages.map((message) => {
-            const isOwnMessage =
-              getSenderId(message.senderId) === currentUserId;
+          chat.map((message) => {
+            const senderId = idOf(message.senderId);
+            const isOwnMessage = senderId === String(myId);
+            const senderName =
+              message.senderId?.name ||
+              (isOwnMessage ? user?.name : peer?.name) ||
+              "Unknown user";
 
             return (
               <div
@@ -125,7 +221,10 @@ const Message = ({ currentUserId }) => {
                       : "bg-white text-[#292522]"
                   }`}
                 >
-                  {message.text && <p>{message.text}</p>}
+                  <p className="mb-1 text-xs font-semibold opacity-80">
+                    {senderName}
+                  </p>
+                  {message.text && <p className="wrap-break-words">{message.text}</p>}
 
                   {message.image && (
                     <img
@@ -146,6 +245,7 @@ const Message = ({ currentUserId }) => {
             );
           })
         )}
+        <div ref={bottomRef} />
       </div>
 
       {/* Message input */}
@@ -181,8 +281,15 @@ const Message = ({ currentUserId }) => {
       </form>
 
       {media && (
-        <div className="bg-white px-4 pb-2 text-sm text-stone-500">
-          Selected: {media.name}
+        <div className="flex items-center gap-3 bg-white px-4 pb-2 text-sm text-stone-500">
+          {mediaPreview && (
+            <img
+              src={mediaPreview}
+              alt="Selected attachment"
+              className="h-14 w-14 rounded-lg object-cover"
+            />
+          )}
+          <span className="min-w-0 flex-1 truncate">{media.name}</span>
           <button
             type="button"
             onClick={() => setMedia(null)}

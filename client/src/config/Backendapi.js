@@ -11,7 +11,8 @@ export default function useApi() {
   });
 
   api.interceptors.request.use((config) => {
-    if (accessToken) {
+    // on a retry, keep the new token and do not put the old one back
+    if (accessToken && !config._retry) {
       config.headers.Authorization = `Bearer ${accessToken}`;
     }
     return config;
@@ -21,8 +22,10 @@ export default function useApi() {
     (response) => response,
     async (error) => {
       const originalRequest = error.config;
+      // never call refresh for these requests (this stops the loop)
+      const skipRefresh = ["/auth/refresh", "/auth/login"].includes(originalRequest.url);
 
-      if (error.response?.status === 401 && !originalRequest._retry) {
+      if (error.response?.status === 401 && !originalRequest._retry && !skipRefresh) {
         originalRequest._retry = true;
 
         try {

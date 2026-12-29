@@ -1,5 +1,5 @@
 import express from "express"
-import { login, logout, signup,getMe, Refresh } from "../controller/auth.controller.js"
+import { login, logout, signup, getMe, Refresh } from "../controller/auth.controller.js"
 import {Authenticate} from "../middleware/Auth.middleware.js"
 const router=express.Router()
 
