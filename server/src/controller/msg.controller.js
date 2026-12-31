@@ -157,10 +157,7 @@ export const sendMessage = async (req, res) => {
       senderId,
       receiverId,
       text,
-      textIv: "",
-      encrypted: false,
       image,
-      imageIv: "",
       imageType: req.file?.mimetype || "",
     });
 
